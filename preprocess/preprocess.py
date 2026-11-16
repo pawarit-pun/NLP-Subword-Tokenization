@@ -21,6 +21,9 @@ QUOTE = re.compile(r'" (.*?) "')                           # '" word "' -> '"wor
 BEFORE_PUNCT = re.compile(r" ([,.;:!?%)\]}])")             # "word ," -> "word,"
 AFTER_OPEN = re.compile(r"([(\[{]) ")                      # "( word" -> "(word"
 SPACES = re.compile(r"\s+")
+MARKER = re.compile(r" @([-,.])@ ")                         # "1 @,@ 000" -> "1,000"
+LEFTOVER_MARKER = re.compile(r"\s*@[-,.]@\s*")              # "in 1932 @,@" (line end) -> "in 1932"
+SPACED_HYPHEN = re.compile(r"(\w) ‑ (\w)")            # "M ‑ 12" -> "M-12"
 
 
 def clean(line: str) -> str | None:
@@ -35,9 +38,11 @@ def clean(line: str) -> str | None:
 
     text = unicodedata.normalize("NFC", text)              # 3. Unicode NFC
 
-    text = (text.replace(" @-@ ", "-")                     # 4. WikiText markers back to normal
-                .replace(" @,@ ", ",")                     #    "1 @,@ 000" -> "1,000"
-                .replace(" @.@ ", "."))                    #    "3 @.@ 5"   -> "3.5"
+    text = MARKER.sub(r"\1", text)                         # 4. WikiText markers back to normal
+                                                           #    "1 @,@ 000" -> "1,000", "3 @.@ 5" -> "3.5"
+    text = LEFTOVER_MARKER.sub(" ", text)                  #    a marker with no word after it (line end)
+                                                           #    "born in 1932 @,@" -> "born in 1932"
+    text = SPACED_HYPHEN.sub(r"\1-\2", text)               #    "M ‑ 12" -> "M-12"
 
     text = CLITIC.sub(r"\1", text)                         # 5. remove spaces WikiText put
     text = QUOTE.sub(r'"\1"', text)                        #    around punctuation
@@ -84,6 +89,24 @@ def main():
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(lines) + "\n")
         print(f"saved {path}")
+
+    check(cleaned)
+
+
+def check(cleaned):
+    """Print a quality report. Every count except "uppercase" should be 0."""
+    print()
+    ok = True
+    for split, lines in cleaned.items():
+        empty = sum(1 for t in lines if not t.strip())
+        markers = sum(len(re.findall(r"@[-,.]@", t)) for t in lines)
+        headings = sum(1 for t in lines if HEADING.match(t))
+        hyphens = sum(len(SPACED_HYPHEN.findall(t)) for t in lines)
+        upper = 100 * sum(any(c.isupper() for c in t) for t in lines) / max(len(lines), 1)
+        print(f"{split:<10} | empty={empty} | @x@ left={markers} | headings left={headings} "
+              f"| spaced hyphens={hyphens} | has uppercase={upper:.0f}%")
+        ok = ok and empty == markers == headings == hyphens == 0
+    print("CHECK PASSED" if ok else "CHECK FAILED: see the counts above")
 
 
 if __name__ == "__main__":

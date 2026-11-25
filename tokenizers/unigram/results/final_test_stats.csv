@@ -1,0 +1,2 @@
+model,split,words,tokens,fertility,chars_per_token,unk,unk_rate_pct,encode_seconds
+unigram_32000_sf0.75_it8,test,203343,287759,1.4151,4.283,0,0.0,0.753

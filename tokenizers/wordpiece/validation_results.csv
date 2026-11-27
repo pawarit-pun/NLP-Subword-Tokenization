@@ -1,0 +1,7 @@
+﻿Experiment,Vocab Size,Min Freq,Limit Alphabet,Val Tokens,Fertility (ใกล้ 1 ยิ่งดี),Chars/Token,[UNK] Count,[UNK] %,Train Time (s),Model File
+vocab=30000_minfreq=2_alpha=None,30000,2,,240829,1.333,4.55,29,0.012,150.2,wp_vocab=30000_minfreq=2_alphaNone.json
+vocab=16000_minfreq=2_alpha=1000,16000,2,1000,251621,1.3927,4.36,54,0.0215,152.0,wp_vocab=16000_minfreq=2_alpha1000.json
+vocab=10000_minfreq=2_alpha=1000,10000,2,1000.0,271973,1.5054,4.03,54,0.0199,150.8,wp_vocab=10000_minfreq=2_alpha1000.json
+vocab=16000_minfreq=2_alpha=None,16000,2,,277129,1.5339,3.95,29,0.0105,150.6,wp_vocab=16000_minfreq=2_alphaNone.json
+vocab=10000_minfreq=2_alpha=None,10000,2,,381522,2.1117,2.87,29,0.0076,148.7,wp_vocab=10000_minfreq=2_alphaNone.json
+vocab=5000_minfreq=2_alpha=None,5000,2,,915295,5.0661,1.2,29,0.0032,152.7,wp_vocab=5000_minfreq=2_alphaNone.json

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สรุปโน้ตบุ๊ก BPE Tokenizer</title>
+<style>
+:root{--bg:#f7f8fa;--surface:#fff;--text:#1b2430;--muted:#5d6b7c;--border:#dde2ea;--accent:#1f6feb;--accent-soft:#e8f0fe;--code-bg:#eef1f5;--out-bg:#0f1720;--out-text:#d8e2ee;--warn:#c2410c;--warn-soft:#fdeee3;--good:#15803d;--good-soft:#e6f4ea;--bad-soft:#fde8e8;--shadow:0 1px 2px rgba(16,24,40,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e141b;--surface:#151d27;--text:#e6ebf2;--muted:#9aa8b8;--border:#273241;--accent:#5aa2ff;--accent-soft:#16283f;--code-bg:#1d2733;--out-bg:#0a0f15;--out-text:#d8e2ee;--warn:#fb923c;--warn-soft:#3a2416;--good:#4ade80;--good-soft:#153324;--bad-soft:#40191b;--shadow:none}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans Thai","Sarabun","Leelawadee UI",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.7;font-size:16px}
+.wrap{max-width:920px;margin:0 auto;padding:32px 16px 72px}
+h1{font-size:1.9rem;line-height:1.3;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 20px}
+h2{font-size:1.35rem;margin:44px 0 6px;display:flex;align-items:center;gap:10px;line-height:1.35}
+.sec-num{background:var(--accent);color:#fff;border-radius:8px;min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:700}
+h3{font-size:1.15rem;margin:36px 0 10px}
+h4{margin:0;font-size:1.02rem;line-height:1.4}
+h5{margin:18px 0 8px;font-size:.92rem;color:var(--muted);font-weight:600}
+.intro{color:var(--muted);margin:0 0 16px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}
+nav.toc a{font-size:.85rem;text-decoration:none;color:var(--accent);background:var(--accent-soft);padding:4px 11px;border-radius:999px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 8px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+.stat .v{font-size:1.65rem;font-weight:700;line-height:1.2}
+.stat .l{color:var(--muted);font-size:.85rem}
+.stat .s{font-size:.8rem;color:var(--muted);margin-top:2px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0;padding:0;list-style:none}
+.flow li{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:.9rem}
+.flow li+li::before{content:"→";color:var(--muted);margin-right:8px;margin-left:-4px}
+.cell{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:14px 16px;margin:12px 0;box-shadow:var(--shadow)}
+.cell.md{border-left-color:var(--border)}
+.cell header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin-bottom:6px}
+.num{font-size:.75rem;font-weight:700;background:var(--code-bg);padding:2px 8px;border-radius:6px;color:var(--muted)}
+.kind{font-size:.72rem;color:var(--muted);border:1px solid var(--border);padding:1px 7px;border-radius:6px}
+.body{overflow-wrap:anywhere}
+.body ul,.body ol{margin:6px 0 6px;padding-left:22px}
+code{background:var(--code-bg);padding:1px 6px;border-radius:5px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.86em}
+.out-label{font-size:.75rem;color:var(--muted);margin:12px 0 4px;font-weight:600}
+pre.out{background:var(--out-bg);color:var(--out-text);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Thai",monospace;font-size:.82rem;line-height:1.6;white-space:pre}
+.note{background:var(--accent-soft);border-radius:8px;padding:9px 12px;margin:12px 0 0;font-size:.93rem}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:360px}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;white-space:nowrap}
+table.n td,table.n tbody th{text-align:right}
+thead th{background:var(--code-bg);text-align:center}
+tbody th{background:var(--code-bg)}
+td.bad{background:var(--bad-soft);color:var(--warn)}
+td.pick-cell{background:var(--good-soft);color:var(--good);font-weight:700;outline:2px solid var(--good);outline-offset:-2px}
+figure{margin:14px 0 0}
+figcaption{font-size:.82rem;color:var(--muted);text-align:center}
+svg.chart{width:100%;min-width:520px;height:auto;max-width:640px;display:block;margin:0 auto}
+.chart .grid{stroke:var(--border);stroke-width:1}
+.chart .tick,.chart .axis,.chart .lab{fill:var(--muted);font-size:11px}
+.chart .lab{font-weight:600}
+.chart .l1{fill:none;stroke:var(--warn);stroke-width:2.2}
+.chart .l10{fill:none;stroke:var(--accent);stroke-width:2.2}
+.chart .d1{fill:var(--warn)}
+.chart .d10{fill:var(--accent)}
+.chart .pick{fill:none;stroke:var(--good);stroke-width:2.2}
+.chart .l1t{fill:var(--warn)}
+.chart .l10t{fill:var(--accent)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.box h4{margin-bottom:8px}
+.box ul{margin:6px 0;padding-left:20px}
+.good{color:var(--good);font-weight:600}
+dl{margin:0}
+dt{font-weight:700;margin-top:10px}
+dd{margin:2px 0 0;color:var(--muted)}
+footer{margin-top:48px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--border);padding-top:14px}
+@media (max-width:520px){h1{font-size:1.5rem}h2{font-size:1.2rem}.wrap{padding:24px 16px 56px}}
+@media print{body{background:#fff}.cell{break-inside:avoid}nav.toc{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>สรุปโน้ตบุ๊ก BPE Tokenizer ทีละเซลล์</h1>
+<p class="sub">โครงงาน Subword Tokenization (ส่วน BPE) · อัปเดต 27 พ.ย. 2026 · อ้างอิงไฟล์ NLPproject_v3.ipynb (32 cell)</p>
+<nav class="toc"><a href="#s1">1 ข้อมูล</a><a href="#s2">2 นับคำ</a><a href="#s3">3 ตัวเทรน</a><a href="#s4">4 รันเทรน</a><a href="#s5">5 บันทึก</a><a href="#s6">6 Tokenizer</a><a href="#s7">7 evaluate</a><a href="#s8">8 Validation</a><a href="#s9">9 Test</a><a href="#results">10 สรุปผล</a><a href="#handoff">11 ส่งต่อ</a><a href="#gloss">12 ศัพท์</a></nav>
+
+<div class="cards">
+ <div class="stat"><div class="v">32,000</div><div class="l">ขนาด vocab (Token)</div><div class="s">31,587 merges + 412 ตัวอักษร + [UNK]</div></div>
+ <div class="stat"><div class="v">1.116</div><div class="l">Fertility บน test</div><div class="s">token ต่อคำ (ยิ่งต่ำยิ่งดี)</div></div>
+ <div class="stat"><div class="v">0.037%</div><div class="l">[UNK] บน test</div><div class="s">99 token จากทั้งหมด</div></div>
+ <div class="stat"><div class="v">8.58 ล้าน</div><div class="l">คำที่ใช้เทรน (Word)</div><div class="s">8,579,797 คำ / 159,414 ไม่ซ้ำ</div></div>
+</div>
+<h3>ภาพรวมการทำงาน</h3>
+<ol class="flow">
+ <li>โหลดและตรวจข้อมูล</li><li>แบ่งคำ + นับความถี่</li><li>เทรน BPE</li><li>บันทึกไฟล์</li><li>Tokenizer</li><li>Validation</li><li>เช็ก + Test</li>
+</ol>
+<h3>ค่าที่ใช้เทรนโมเดลสุดท้าย</h3>
+<div class="tw"><table><thead><tr><th>พารามิเตอร์</th><th>ค่า</th><th>ความหมาย</th></tr></thead><tbody>
+<tr><td>VOCAB_SIZE</td><td>32,000</td><td>ขนาด vocab ที่เลือกจาก validation</td></tr>
+<tr><td>SAMPLE_LINES</td><td>100,000</td><td>ใช้ 100,000 บรรทัดแรกของ train (จาก 1,164,624)</td></tr>
+<tr><td>MIN_CHAR_FREQ</td><td>10</td><td>ตัดตัวอักษรที่พบน้อยกว่า 10 ครั้ง</td></tr>
+<tr><td>MIN_FREQUENCY</td><td>2</td><td>หยุด merge ถ้าคู่ถี่น้อยกว่า 2 (ไม่เคยถูกใช้จริง)</td></tr>
+</tbody></table></div>
+
+<section id="s1"><h2><span class="sec-num">1</span>เตรียมและตรวจข้อมูล (Cell 0–6)</h2><p class="intro">โหลดชุดข้อมูล WikiText-103 ที่ทีมคลีนแล้วจาก Google Drive และตรวจว่าพร้อมใช้เทรน</p><article class="cell code"><header><span class="num">Cell 0</span><span class="kind">โค้ด</span><h4>เชื่อม Google Drive</h4></header><div class="body">เชื่อม Drive เข้ากับ Colab เพื่ออ่านข้อมูล และบันทึกผลกลับไปสำรองได้</div></article><article class="cell code"><header><span class="num">Cell 1</span><span class="kind">โค้ด</span><h4>ดูรายชื่อไฟล์ในโฟลเดอร์ข้อมูล</h4></header><div class="body">เดินดูทุกไฟล์ใน <code>DATA_DIR</code> พร้อมขนาด ไฟล์ที่ใช้จริงมี 3 ไฟล์คือ <code>train.txt</code> (516.8 MB), <code>validation.txt</code> (1.1 MB), <code>test.txt</code> (1.2 MB) ไฟล์อื่น (sample_data, .config, วิดีโอ screen recording) ไม่เกี่ยวข้อง</div><p class="note">ข้อแนะนำ: ย้ายไฟล์วิดีโอ 789 MB ออกจากโฟลเดอร์ข้อมูล จะได้สะอาดและสแกนเร็วขึ้น</p></article><article class="cell md"><header><span class="num">Cell 2</span><span class="kind">ข้อความ</span><h4>หัวข้อ: โหลดข้อมูลเข้า Python</h4></header><div class="body">ข้อความหัวข้อ ไม่มีโค้ด</div></article><article class="cell code"><header><span class="num">Cell 3</span><span class="kind">โค้ด</span><h4>โหลดข้อมูลเป็นรายการบรรทัด</h4></header><div class="body">ฟังก์ชัน <code>read_lines</code> อ่านไฟล์ได้หลายรูปแบบ (txt / csv / parquet / jsonl) แล้วคืนเป็นลิสต์ของบรรทัด โหลดเป็น <code>train_lines</code>, <code>val_lines</code>, <code>test_lines</code></div><div class="out-label">ผลที่ได้</div><pre class="out">train: 1,164,624 บรรทัด
+val  : 2,461 บรรทัด
+test : 2,891 บรรทัด</pre></article><article class="cell md"><header><span class="num">Cell 4</span><span class="kind">ข้อความ</span><h4>บันทึกเกณฑ์ตรวจข้อมูล</h4></header><div class="body">จดว่าต้องเห็นอะไร: จำนวนบรรทัดน้อยกว่าที่ระบุในสไลด์ (เพราะลบบรรทัดว่างและซ้ำแล้ว) ไม่มีร่องรอย <code>@,@</code> หรือหัวข้อ <code>= Title =</code> และต้องยังมีตัวพิมพ์ใหญ่ (ยืนยันว่าไม่ได้ lowercase)</div></article><article class="cell code"><header><span class="num">Cell 5</span><span class="kind">โค้ด</span><h4>ตรวจคุณภาพข้อมูลทั้ง 3 ชุด</h4></header><div class="body">นับบรรทัดว่าง, บรรทัดที่เหลือสัญลักษณ์ WikiText (<code>@,@</code>), บรรทัดที่เป็นหัวข้อ และสัดส่วนบรรทัดที่มีตัวพิมพ์ใหญ่ แล้วพิมพ์ 5 บรรทัดแรกของ train ดูด้วยตา</div><div class="out-label">ผลที่ได้</div><pre class="out">train | ว่าง=0 | เหลือ @,@=0 | เหลือหัวข้อ=0 | มีตัวใหญ่=99%
+val   | ว่าง=0 | เหลือ @,@=0 | เหลือหัวข้อ=0 | มีตัวใหญ่=99%
+test  | ว่าง=0 | เหลือ @,@=0 | เหลือหัวข้อ=0 | มีตัวใหญ่=99%</pre><p class="note">อ่านผล: ผ่านทุกข้อ ข้อมูลสะอาดตามที่ทีมคลีนไว้</p></article><article class="cell code"><header><span class="num">Cell 6</span><span class="kind">โค้ด</span><h4>ค้นตัวอย่างบรรทัดที่ยังมี @,@</h4></header><div class="body">ใช้ debug ถ้ามีบรรทัดผิด จะพิมพ์ข้อความรอบตำแหน่งที่พบ ถ้าไม่มีผลลัพธ์แสดงว่าไม่มีบรรทัดผิด (ตรงกับ Cell 5)</div></article></section><section id="s2"><h2><span class="sec-num">2</span>แบ่งคำและนับความถี่ (Cell 7–8)</h2><p class="intro">BPE ต้องรู้ก่อนว่า "คำ" คืออะไร จึงแบ่งข้อความเป็นคำก่อน แล้วนับว่าแต่ละคำพบกี่ครั้ง</p><article class="cell md"><header><span class="num">Cell 7</span><span class="kind">ข้อความ</span><h4>อธิบาย Pre-tokenization</h4></header><div class="body">Pre-tokenization คือการแบ่งข้อความเป็นคำก่อนรัน BPE เพื่อไม่ให้ BPE รวมตัวอักษรข้ามคำ</div></article><article class="cell code"><header><span class="num">Cell 8</span><span class="kind">โค้ด</span><h4>แบ่งคำด้วย regex และนับความถี่คำ</h4></header><div class="body"><code>PRETOKENIZE = \w+|[^\w\s]</code> หมายถึงกลุ่มตัวอักษร/ตัวเลขติดกันเป็น 1 คำ และเครื่องหมายวรรคตอนแต่ละตัวเป็น 1 คำ <code>count_words</code> สร้างตาราง คำ → จำนวนครั้ง (<code>word_freqs</code>) ตั้ง <code>SAMPLE_LINES = 100_000</code> คือเทรนจาก 100,000 บรรทัดแรก (ราว 8.6% ของ train ทั้งหมด) และเก็บ <code>alphabet</code> (ตัวอักษรไม่ซ้ำ)</div><div class="out-label">ผลที่ได้</div><pre class="out">ใช้เวลา 4.1 วินาที
+จำนวนคำทั้งหมด (tokens)   : 8,581,885
+จำนวนคำไม่ซ้ำ (types)      : 160,955
+คำที่เจอบ่อยสุด: the (472,124), ',' (431,337), '.' (354,799), of, and, to, in, a, '"', was
+จำนวนตัวอักษรไม่ซ้ำ         : 1,833</pre><p class="note">ตัวเลขนี้เป็นก่อนตัดตัวอักษรหายาก ตอนเทรนจริงจะเหลือ 8,579,797 คำ / 159,414 คำไม่ซ้ำ (ดู Cell 14)</p></article></section><section id="s3"><h2><span class="sec-num">3</span>ตัวเทรน BPE (Cell 9–12)</h2><p class="intro">หัวใจของโปรเจกต์: โค้ด BPE ที่เขียนเองทั้งหมด (ไม่ใช้ไลบรารี)</p><article class="cell md"><header><span class="num">Cell 9</span><span class="kind">ข้อความ</span><h4>อธิบายแนวคิดตัวเทรน</h4></header><div class="body">ลำดับงาน: นับคู่ → เลือกคู่ที่ถี่สุด → รวม → จดลง merges ใช้โครงสร้างช่วยให้เร็ว: <code>pair_counts</code> เก็บจำนวนคู่ (อัปเดตเฉพาะคำที่ถูกแก้), <code>where</code> จดว่าคู่ไหนอยู่ในคำไหน, <code>heap</code> หยิบคู่ที่ถี่สุดได้เร็ว (ค่าอาจล้าสมัยจึงตรวจซ้ำ) เมื่อความถี่เท่ากันให้เรียงตามตัวอักษร ทำให้รันกี่ครั้งก็ได้ผลเดิม</div></article><article class="cell code"><header><span class="num">Cell 10</span><span class="kind">โค้ด</span><h4>ฟังก์ชัน train_bpe</h4></header><div class="body"><ol><li>แต่ละคำเริ่มจากตัวอักษรเดี่ยว ต่อท้ายด้วยตัวปิดคำ <code>&lt;/w&gt;</code> (บอกว่าตัวอักษรนี้อยู่ท้ายคำ)</li><li>เป้าหมายจำนวน merges = <code>vocab_size − จำนวน initial symbols − 1</code> (ลบ 1 สำหรับ <code>[UNK]</code>)</li><li>วนซ้ำ: หยิบคู่ที่ถี่สุด → ถ้าความถี่ต่ำกว่า <code>min_frequency</code> ให้หยุด → รวมคู่นั้นในทุกคำที่มีมัน → จดลง <code>merges</code> และ <code>merge_freqs</code> → อัปเดตตารางคู่</li><li>คืน <code>initial_symbols</code>, <code>merges</code> (เรียงตามลำดับ rank), <code>merge_freqs</code></li></ol></div></article><article class="cell md"><header><span class="num">Cell 11</span><span class="kind">ข้อความ</span><h4>อธิบายการตัดตัวอักษรหายาก</h4></header><div class="body">alphabet ดิบมีตัวอักษรหลักพัน (ญี่ปุ่น อักษรแปลก) กินที่ใน vocab โดยไม่จำเป็น จึงตัดตัวอักษรที่พบน้อยออก</div></article><article class="cell code"><header><span class="num">Cell 12</span><span class="kind">โค้ด</span><h4>ฟังก์ชัน prune_rare_chars</h4></header><div class="body">นับว่าแต่ละตัวอักษรพบกี่ครั้งทั้งชุดเทรน ตัวที่พบน้อยกว่า <code>min_char_freq</code> ถือเป็นตัวหายาก แล้วตัด <b>คำที่มีตัวหายากนั้น</b> ออกจากข้อมูลเทรน (ถ้า <code>min_char_freq ≤ 1</code> คือไม่ตัดอะไร) ตอนใช้งานจริง ชิ้นที่มีตัวหายากจะกลายเป็น <code>[UNK]</code> และที่ว่างใน vocab ไปใช้ merge คำที่พบบ่อยแทน</div></article></section><section id="s4"><h2><span class="sec-num">4</span>รันเทรนและดู merges (Cell 13–16)</h2><p class="intro">ตั้งค่าสุดท้ายแล้วเทรนโมเดลจริง</p><article class="cell md"><header><span class="num">Cell 13</span><span class="kind">ข้อความ</span><h4>หัวข้อ RUN</h4></header><div class="body">ข้อความหัวข้อ: ตั้ง <code>VOCAB_SIZE</code> ตามผล validation</div></article><article class="cell code"><header><span class="num">Cell 14</span><span class="kind">โค้ด</span><h4>เทรนโมเดล (ค่าสุดท้าย)</h4></header><div class="body">ตั้งค่า <code>VOCAB_SIZE = 32_000</code>, <code>MIN_FREQUENCY = 2</code>, <code>MIN_CHAR_FREQ = 10</code> จากนั้นตัดตัวอักษรหายากด้วย <code>prune_rare_chars</code> ได้ <code>word_freqs_train</code> แล้วเรียก <code>train_bpe</code> บันทึกความคืบหน้าทุก 1,000 merges</div><div class="out-label">ผลที่ได้</div><pre class="out">merge 17,000 / 31,587 | 'St'+'ore&lt;/w&gt;' freq=77
+merge 24,000 / 31,587 | 'G'+'le' freq=43
+merge 31,000 / 31,587 | 'siz'+'able&lt;/w&gt;' freq=28
+
+เทรนเสร็จใน 20.0 วินาที | merges = 31,587 | initial symbols = 412</pre><p class="note">เช็กตัวเลข: 31,587 + 412 + 1 ([UNK]) = 32,000 พอดี ข้อมูลเทรนหลังตัดตัวอักษรหายากเหลือ 8,579,797 คำ (ตัดไป 2,088 ครั้ง) และ 159,414 คำไม่ซ้ำ (ตัดไป 1,541)</p></article><article class="cell md"><header><span class="num">Cell 15</span><span class="kind">ข้อความ</span><h4>หัวข้อ: ดู merges</h4></header><div class="body">ข้อความหัวข้อ</div></article><article class="cell code"><header><span class="num">Cell 16</span><span class="kind">โค้ด</span><h4>แสดงตาราง merges (30 อันแรก และ 10 อันสุดท้าย)</h4></header><div class="body">สร้าง <code>merge_table</code> (rank, left, right, merged, freq) เพื่อไว้ตอบคำถามว่า "ทำไมรอบนี้ BPE ถึงรวมคู่นี้" ซึ่งเป็นงาน Debug &amp; Interpret Merges ตามขอบเขตโครงงาน</div><div class="out-label">ผลที่ได้</div><pre class="out">rank 1  : e + &lt;/w&gt;   → e&lt;/w&gt;   freq=1,322,276
+rank 2  : s + &lt;/w&gt;   → s&lt;/w&gt;   freq=951,063
+rank 3  : t + h      → th     freq=823,060
+rank 9  : th + e&lt;/w&gt; → the&lt;/w&gt; freq=472,310
+...
+rank 31,586: land + slide&lt;/w&gt; → landslide&lt;/w&gt; freq=27
+rank 31,587: le + igh&lt;/w&gt;     → leigh&lt;/w&gt;     freq=27</pre><p class="note">อ่านผล: merge ต้นๆ คือตัวท้ายคำและคู่ตัวอักษรที่พบบ่อยมาก (e, s, th, the) ส่วนท้ายๆ คือคำเต็มที่พบไม่บ่อย ความถี่ merge สุดท้ายคือ 27 ซึ่งสูงกว่า <code>MIN_FREQUENCY=2</code> มาก แปลว่าเกณฑ์ขั้นต่ำไม่เคยถูกใช้</p></article></section><section id="s5"><h2><span class="sec-num">5</span>บันทึกผล (Cell 17–18)</h2><p class="intro">เซฟโมเดลเป็นไฟล์เพื่อส่งต่อให้เพื่อนทำเว็บ</p><article class="cell md"><header><span class="num">Cell 17</span><span class="kind">ข้อความ</span><h4>หัวข้อ: บันทึกผล</h4></header><div class="body">ข้อความหัวข้อ</div></article><article class="cell code"><header><span class="num">Cell 18</span><span class="kind">โค้ด</span><h4>บันทึกไฟล์ทั้งหมดและสำรองไป Drive</h4></header><div class="body">สร้างโฟลเดอร์ <code>bpe_output/vocab32000</code> และเซฟ 4 ไฟล์:<ul><li><code>vocab.json</code> — พจนานุกรม token → id เรียงเป็น <code>[UNK]</code> (id 0), ตัวอักษรเริ่มต้น 412 ตัว, แล้วผลของ merges 31,587 ตัว = 32,000</li><li><code>merges.txt</code> — กฎรวมคู่เรียงตามลำดับ</li><li><code>merge_table.csv</code> — ตารางอ่านง่ายพร้อมความถี่</li><li><code>train_info.json</code> — ค่าที่ใช้เทรน (sample_lines, min_char_freq, จำนวนคำที่ใช้เทรน) เอาไว้แสดง Word / Token บนเว็บ</li></ul>แล้วคัดลอกสำรองไปที่ <code>MyDrive/bpe_output</code></div><div class="out-label">ผลที่ได้</div><pre class="out">vocab size จริง: 32000</pre></article></section><section id="s6"><h2><span class="sec-num">6</span>ตัวตัดคำ Tokenizer (Cell 19–20)</h2><p class="intro">ส่วนที่เพื่อนฝั่งเว็บจะนำไปใช้</p><article class="cell md"><header><span class="num">Cell 19</span><span class="kind">ข้อความ</span><h4>หัวข้อ: Tokenizer (encode / decode)</h4></header><div class="body">ข้อความหัวข้อ: เอาไว้ทำเว็บ</div></article><article class="cell code"><header><span class="num">Cell 20</span><span class="kind">โค้ด</span><h4>คลาส BPETokenizer และตัวอย่างการใช้</h4></header><div class="body"><ul><li><code>load(folder)</code> — โหลด <code>vocab.json</code>, <code>merges.txt</code> และ <code>train_info.json</code></li><li><code>_encode_word</code> — ตัดคำหนึ่งคำ: เริ่มจากตัวอักษร + <code>&lt;/w&gt;</code> แล้วรวมคู่ที่มี rank ต่ำสุด (เรียนรู้ก่อน) ซ้ำจนรวมไม่ได้ จำผลไว้ใน cache</li><li><code>tokenize</code> — แบ่งคำด้วย <code>PRETOKENIZE</code> แล้วตัดทีละคำ token ที่ไม่อยู่ใน vocab เป็น <code>[UNK]</code></li><li><code>encode</code> / <code>decode</code> — แปลงเป็นเลข id / แปลงกลับเป็นข้อความ</li><li><code>analyze</code> — คืน dict สำหรับเว็บ: ข้อความต้นฉบับ, char_count, token_count, tokens, fertility, unk_count, train_words, vocab_size</li><li><code>show</code> — พิมพ์ผลในรูปแบบรายงาน</li></ul></div><div class="out-label">ผลที่ได้</div><pre class="out">ข้อความต้นฉบับ: The unbelievably fast tokenizer's result, in 2026.
+จำนวนตัวอักษร (Character Count): 50
+จำนวน Token (Token Count): 16
+ผลการตัดคำ: The&lt;/w&gt; | un | believ | ably&lt;/w&gt; | fast&lt;/w&gt; | tok | en | izer&lt;/w&gt; | '&lt;/w&gt; | s&lt;/w&gt; | ...
+----------------------------------------
+Word: 8,579,797 คำ (คำไม่ซ้ำ 159,414)
+Token: 32,000 แบบ
+Fertility: 1.455
+[UNK]: 0
+
+ข้อความต้นฉบับ: Valkyria Chronicles III
+จำนวนตัวอักษร: 23 | จำนวน Token: 3
+ผลการตัดคำ: Valkyria&lt;/w&gt; | Chronicles&lt;/w&gt; | III&lt;/w&gt;
+Fertility: 1.000 | [UNK]: 0</pre><p class="note">อ่านผล: ประโยคแรก 16 token ÷ 11 คำ = 1.455 ประโยคสอง 3 token ÷ 3 คำ = 1.000 (ชื่อเฉพาะเป็น token เดียวเพราะ vocab ใหญ่พอ) ข้อจำกัด: <code>decode</code> ไม่ย้อนกลับเป็นข้อความเดิมเป๊ะ เช่น <code>tokenizer's</code> ได้ <code>tokenizer ' s</code> เพราะเครื่องหมายวรรคตอนถูกแยกเป็นคำของตัวเอง</p></article></section><section id="s7"><h2><span class="sec-num">7</span>ตรวจ vocab_size เบื้องต้น (Cell 21–22)</h2><p class="intro">ฟังก์ชันวัดผลที่ใช้ตลอดส่วน validation และ test</p><article class="cell md"><header><span class="num">Cell 21</span><span class="kind">ข้อความ</span><h4>หัวข้อ: เลือก vocab_size ด้วย validation set</h4></header><div class="body">ข้อความหัวข้อ</div></article><article class="cell code"><header><span class="num">Cell 22</span><span class="kind">โค้ด</span><h4>ฟังก์ชัน evaluate และ sweep ขนาด vocab</h4></header><div class="body"><code>evaluate(tokenizer, lines)</code> วัด 4 ค่าบนชุดข้อความที่ให้: <code>tokens_per_word</code> (= Fertility), <code>chars_per_token</code>, <code>unk_count</code>, <code>unk_rate</code> จากนั้นจำลอง vocab ขนาดเล็กลงโดยใช้ merges ส่วนต้น (BPE ทำแบบนี้ได้พอดี เพราะ merge ต้นๆ ไม่ขึ้นกับ merge หลังๆ) วัดบน validation และวาดกราฟ</div><p class="note">สำคัญ: cell นี้ประกาศฟังก์ชัน <code>evaluate</code> ที่ cell อื่นๆ (เช็กก่อนส่งต่อ, test) เรียกใช้ ต้องรันก่อนเสมอ ไม่เช่นนั้นจะเจอ <code>NameError</code></p></article></section><section id="s8"><h2><span class="sec-num">8</span>Validation: หาค่าที่ดีที่สุด (Cell 23–28)</h2><p class="intro">เทรนหลายการตั้งค่า วัดบน validation set แล้วเลือกค่าที่ดีสุด ห้ามใช้ test set ตัดสินใจ</p><article class="cell md"><header><span class="num">Cell 23</span><span class="kind">ข้อความ</span><h4>อธิบายหลักการและกติกาเลือก</h4></header><div class="body">ตัวปรับ 3 ตัว: จำนวนบรรทัด train (<code>DATA_SIZES</code>), <code>MIN_CHAR_FREQ</code>, <code>vocab_size</code> ส่วน <code>MIN_FREQUENCY</code> ไม่ปรับเพราะไม่มีผล ตัวชี้วัด: Fertility (ยิ่งต่ำยิ่งดี), chars/token (ยิ่งสูงยิ่งดี), unk_rate (ต้องไม่เกิน <code>UNK_LIMIT</code> = 0.1%) กติกา: เลือกขนาดข้อมูลที่เล็กที่สุดที่ต่างจากตัวดีสุดไม่เกิน 1% แล้วเลือกคู่ (MIN_CHAR_FREQ, vocab) ที่ vocab เล็กที่สุดซึ่ง Fertility ต่างจากตัวดีสุดไม่เกิน 2% (<code>TOLERANCE</code>)</div></article><article class="cell code"><header><span class="num">Cell 24</span><span class="kind">โค้ด</span><h4>ตัวช่วยสำหรับ validation</h4></header><div class="body"><code>VOCAB_GRID</code> = 5k, 8k, 10k, 16k, 24k, 32k เทรนครั้งเดียวที่ 32k (<code>VOCAB_MAX</code>) แล้วจำลองขนาดเล็กกว่าจาก merges ส่วนต้น ไม่ต้องเทรนซ้ำทีละขนาด <code>train_config</code> เทรนและเก็บผล, <code>eval_config</code> วัดผลที่ vocab ที่ต้องการ ทั้งสองจำผลไว้ใน cache</div></article><article class="cell md"><header><span class="num">Cell 25</span><span class="kind">ข้อความ</span><h4>หัวข้อขั้นที่ 1: ขนาดข้อมูลเทรน</h4></header><div class="body">อธิบายว่าเทียบขนาดข้อมูลที่ vocab อ้างอิง 10,000</div></article><article class="cell code"><header><span class="num">Cell 26</span><span class="kind">โค้ด</span><h4>ขั้นที่ 1: เลือกขนาดข้อมูล</h4></header><div class="body">ลองเทรน 100k / 300k / ทั้งหมด แล้วเลือกขนาดเล็กที่สุดที่ไม่แย่กว่าตัวดีสุดเกิน 1%<div class="tw"><table class="n"><thead><tr><th>บรรทัดเทรน</th><th>initial symbols</th><th>Fertility</th><th>chars/token</th><th>[UNK] (rate)</th><th>เวลา (วิ)</th></tr></thead><tbody><tr><td>100,000</td><td>145</td><td>1.2618</td><td>4.057</td><td>273 (0.10%)</td><td>20.3</td></tr><tr><td>300,000</td><td>242</td><td>1.2599</td><td>4.063</td><td>218 (0.08%)</td><td>38.3</td></tr><tr><td>ทั้งหมด</td><td>430</td><td>1.2641</td><td>4.049</td><td>188 (0.07%)</td><td>88.8</td></tr></tbody></table></div>ผลนี้วัดโดยตัดตัวอักษรหายากที่ 100 (<code>MIN_CHAR_FREQ=100</code>)</div><div class="out-label">ผลที่ได้</div><pre class="out">เลือก SAMPLE_LINES = 100000</pre><p class="note">อ่านผล: Fertility เกือบเท่ากันหมด (ต่างกันไม่ถึง 0.3%) แปลว่าข้อมูลเพิ่มแล้วไม่ช่วยที่ vocab ระดับนี้ จึงใช้ 100,000 บรรทัด <b>บทเรียนรอบแรก:</b> ถ้าไม่ตัดตัวอักษรหายาก (<code>MIN_CHAR_FREQ=1</code>) Fertility กลับแย่ลงเมื่อข้อมูลเพิ่ม (1.303 → 1.339 → 1.423) เพราะ alphabet บวมจาก 1,834 เป็น 4,978 ตัว กินที่ใน vocab 10,000 ไปเกือบครึ่ง ผลจึงปนกับเรื่องการตัดตัวอักษร ต้องแก้ให้ตัดที่ 100 ก่อนเทียบ</p></article><article class="cell md"><header><span class="num">Cell 27</span><span class="kind">ข้อความ</span><h4>หัวข้อขั้นที่ 2: MIN_CHAR_FREQ × vocab_size</h4></header><div class="body">อธิบาย <code>UNK_LIMIT</code> (0.1% ของ token ทีมควรตกลงร่วมกัน) และ <code>TOLERANCE</code> (ยอมให้ Fertility แย่กว่าตัวดีสุดกี่ % แลกกับ vocab ที่เล็กกว่า)</div></article><article class="cell code"><header><span class="num">Cell 28</span><span class="kind">โค้ด</span><h4>ขั้นที่ 2: ตาราง MIN_CHAR_FREQ × vocab_size</h4></header><div class="body">ที่ข้อมูล 100,000 บรรทัด ลอง <code>MIN_CHAR_FREQ</code> = 1, 10, 30, 100, 300, 1000 ทุกขนาด vocab ใน grid แล้วแสดง pivot 3 ตาราง (Fertility, unk_rate, last_merge_freq) กับกราฟ และเลือกค่าที่ดีที่สุดตามกติกา<h5>Fertility (ยิ่งต่ำยิ่งดี) แถว = vocab_size, คอลัมน์ = MIN_CHAR_FREQ</h5><div class="tw"><table class="grid-t n"><thead><tr><th>vocab_size</th><th>1</th><th>10</th><th>30</th><th>100</th><th>300</th><th>1000</th></tr></thead><tbody><tr><th>5,000</th><td>1.5593</td><td>1.4510</td><td>1.4402</td><td>1.4351</td><td>1.4325</td><td>1.4312</td></tr><tr><th>8,000</th><td>1.3705</td><td>1.3197</td><td>1.3152</td><td>1.3126</td><td>1.3114</td><td>1.3106</td></tr><tr><th>10,000</th><td>1.3032</td><td>1.2675</td><td>1.2641</td><td>1.2618</td><td>1.2610</td><td>1.2605</td></tr><tr><th>16,000</th><td>1.2018</td><td>1.1861</td><td>1.1848</td><td>1.1841</td><td>1.1838</td><td>1.1834</td></tr><tr><th>24,000</th><td>1.1396</td><td>1.1324</td><td>1.1317</td><td>1.1312</td><td>1.1311</td><td>1.1308</td></tr><tr><th>32,000</th><td>1.1081</td><td class="pick-cell">1.1038</td><td>1.1033</td><td>1.1029</td><td>1.1029</td><td>1.1027</td></tr></tbody></table></div><h5>unk_rate (สีแดง = เกิน UNK_LIMIT 0.1%)</h5><div class="tw"><table class="grid-t n"><thead><tr><th>vocab_size</th><th>1</th><th>10</th><th>30</th><th>100</th><th>300</th><th>1000</th></tr></thead><tbody><tr><th>5,000</th><td>0.035%</td><td>0.068%</td><td>0.075%</td><td>0.089%</td><td class="bad">0.109%</td><td class="bad">0.151%</td></tr><tr><th>8,000</th><td>0.040%</td><td>0.074%</td><td>0.082%</td><td>0.097%</td><td class="bad">0.119%</td><td class="bad">0.165%</td></tr><tr><th>10,000</th><td>0.042%</td><td>0.078%</td><td>0.086%</td><td class="bad">0.101%</td><td class="bad">0.124%</td><td class="bad">0.172%</td></tr><tr><th>16,000</th><td>0.046%</td><td>0.083%</td><td>0.091%</td><td class="bad">0.108%</td><td class="bad">0.132%</td><td class="bad">0.183%</td></tr><tr><th>24,000</th><td>0.048%</td><td>0.087%</td><td>0.096%</td><td class="bad">0.113%</td><td class="bad">0.138%</td><td class="bad">0.192%</td></tr><tr><th>32,000</th><td>0.050%</td><td class="pick-cell">0.089%</td><td>0.098%</td><td class="bad">0.116%</td><td class="bad">0.141%</td><td class="bad">0.197%</td></tr></tbody></table></div><figure><div class="tw"><svg viewBox="0 0 640 300" role="img" aria-label="กราฟ Fertility เทียบกับ vocab_size" class="chart"><line class="grid" x1="56" x2="550" y1="246.9" y2="246.9"/><text class="tick" x="48" y="250.9" text-anchor="end">1.1</text><line class="grid" x1="56" x2="550" y1="201.5" y2="201.5"/><text class="tick" x="48" y="205.5" text-anchor="end">1.2</text><line class="grid" x1="56" x2="550" y1="156.2" y2="156.2"/><text class="tick" x="48" y="160.2" text-anchor="end">1.3</text><line class="grid" x1="56" x2="550" y1="110.8" y2="110.8"/><text class="tick" x="48" y="114.8" text-anchor="end">1.4</text><line class="grid" x1="56" x2="550" y1="65.4" y2="65.4"/><text class="tick" x="48" y="69.4" text-anchor="end">1.5</text><text class="tick" x="56.0" y="274" text-anchor="middle">5k</text><text class="tick" x="147.5" y="274" text-anchor="middle">10k</text><text class="tick" x="257.3" y="274" text-anchor="middle">16k</text><text class="tick" x="403.6" y="274" text-anchor="middle">24k</text><text class="tick" x="550.0" y="274" text-anchor="middle">32k</text><text class="axis" x="303" y="294" text-anchor="middle">vocab_size</text><text class="axis" x="14" y="138" text-anchor="middle" transform="rotate(-90 14 138)">Fertility (tokens/word)</text><polyline class="l1" points="56.0,38.5 110.9,124.2 147.5,154.7 257.3,200.7 403.6,229.0 550.0,243.2"/><polyline class="l10" points="56.0,87.6 110.9,147.2 147.5,170.9 257.3,207.8 403.6,232.2 550.0,245.2"/><circle class="d1" cx="56.0" cy="38.5" r="3.5"/><circle class="d10" cx="56.0" cy="87.6" r="3.5"/><circle class="d1" cx="110.9" cy="124.2" r="3.5"/><circle class="d10" cx="110.9" cy="147.2" r="3.5"/><circle class="d1" cx="147.5" cy="154.7" r="3.5"/><circle class="d10" cx="147.5" cy="170.9" r="3.5"/><circle class="d1" cx="257.3" cy="200.7" r="3.5"/><circle class="d10" cx="257.3" cy="207.8" r="3.5"/><circle class="d1" cx="403.6" cy="229.0" r="3.5"/><circle class="d10" cx="403.6" cy="232.2" r="3.5"/><circle class="d1" cx="550.0" cy="243.2" r="3.5"/><circle class="d10" cx="550.0" cy="245.2" r="3.5"/><circle class="pick" cx="550.0" cy="245.2" r="8"/><text class="lab l1t" x="564.0" y="235.2">ไม่ตัด (1)</text><text class="lab l10t" x="564.0" y="261.2">ตัดที่ 10</text></svg></div><figcaption>Fertility บน validation: ตัดตัวอักษรหายากที่ 10 ดีกว่าไม่ตัดชัดเจน</figcaption></figure></div><div class="out-label">ผลที่ได้</div><pre class="out">ค่าที่ดีที่สุดจาก validation
+  SAMPLE_LINES  = 100000
+  MIN_CHAR_FREQ = 30
+  VOCAB_SIZE    = 32000
+  Fertility = 1.103 | chars/token = 4.639 | unk_rate = 0.0980%</pre><p class="note">อ่านผล: (1) vocab ใหญ่ขึ้น Fertility ดีขึ้นเสมอและยังไม่แบนที่ 32k ซึ่งอยู่ขอบ grid (2) ไม่ตัดตัวอักษร (1) แย่ที่สุด ส่วน 10 ถึง 1000 ต่างกันน้อยมาก (3) ค่า 300 และ 1000 ทำให้ unk_rate เกิน 0.1% ทุกขนาด (4) unk_rate เพิ่มตาม vocab เพราะจำนวน token ทั้งหมดลดลง (ตัวหาร) <b>การตัดสินใจ:</b> โปรแกรมเลือก <code>MIN_CHAR_FREQ=30</code> แต่ค่านั้นผ่านเส้น UNK แบบเฉียดฉิว (0.098%) จึงเลือก <b>10</b> แทน Fertility ต่างกันแค่ 0.05% (1.1038 กับ 1.1033) แต่ UNK ปลอดภัยกว่า (0.089%)</p></article></section><section id="s9"><h2><span class="sec-num">9</span>ตรึงค่า ตรวจก่อนส่งต่อ และ Test (Cell 29–31)</h2><p class="intro">ขั้นสุดท้าย: เทรนโมเดลจริงด้วยค่าที่เลือก ตรวจไฟล์ แล้วทดสอบบน test set ครั้งเดียว</p><article class="cell md"><header><span class="num">Cell 29</span><span class="kind">ข้อความ</span><h4>ขั้นตอนก่อนรัน test</h4></header><div class="body">ใส่ค่าที่ได้จาก validation ใน cell เดิม รันเทรนและบันทึกใหม่ รัน cell เช็ก แล้วรัน test <b>ครั้งเดียว</b> ห้ามกลับไปปรับค่าตามผล test</div></article><article class="cell code"><header><span class="num">Cell 30</span><span class="kind">โค้ด</span><h4>เช็กก่อนส่งต่อ</h4></header><div class="body">โหลดโมเดลที่เซฟแล้วตรวจว่าตรงกับค่าที่เลือก: ไฟล์ครบ, ค่าที่ใช้เทรน, ขนาด vocab, ความถี่ merge สุดท้าย, จำนวนคำที่ใช้เทรน, id ของ vocab ครบและไม่ซ้ำ, และ unk_rate บน validation</div><div class="out-label">ผลที่ได้</div><pre class="out">โฟลเดอร์          : bpe_output/vocab32000 ['merge_table.csv', 'merges.txt', 'train_info.json', 'vocab.json']
+ค่าที่ใช้เทรน        : {'sample_lines': 100000, 'min_char_freq': 10, 'min_frequency': 2}
+VOCAB_SIZE ตั้งไว้ : 32000 | vocab จริง: 32000 | merges: 31587 | initial symbols: 412
+freq merge สุดท้าย  : 27
+Word ที่ใช้เทรน     : 8,579,797 | คำไม่ซ้ำ: 159,414
+ids ครบ/ไม่ซ้ำ      : True
+unk บน val          : 0.000891</pre><p class="note">ผ่านทุกข้อ และ unk_rate บน validation (0.089%) ตรงกับตาราง validation ที่ vocab 32k / MIN_CHAR_FREQ=10 พอดี แปลว่าไฟล์ที่เซฟคือโมเดลเดียวกับที่ validation เลือก</p></article><article class="cell code"><header><span class="num">Cell 31</span><span class="kind">โค้ด</span><h4>Test (รันครั้งเดียว)</h4></header><div class="body">วัด Fertility, chars/token และ [UNK] บน validation และ test แล้วพิมพ์สรุปสถิติโมเดล 4 ค่า (Word, Token, Fertility, [UNK]) โดย Fertility และ [UNK] วัดบน test</div><div class="out-label">ผลที่ได้</div><pre class="out">val   | Fertility=1.104 | chars/token=4.637 | [UNK]=210 (0.089%)
+test  | Fertility=1.116 | chars/token=4.585 | [UNK]=99 (0.037%)
+
+Word      : 8,579,797 คำ (ที่ใช้เทรน)
+Token     : 32,000 แบบ
+Fertility : 1.116  (test)
+[UNK]     : 99  (0.037% ของ token, test)</pre></article></section>
+
+<section id="results">
+<h2><span class="sec-num">10</span>สรุปผล Train และ Test</h2>
+<p class="intro">อธิบายตัวเลขที่ได้จากการเทรนและการทดสอบ ว่าแต่ละค่าหมายถึงอะไรและอ่านอย่างไร</p>
+<div class="two">
+ <div class="box">
+  <h4>ผล Train (Cell 14, 18, 30)</h4>
+  <ul>
+   <li><b>เวลาเทรน:</b> 20.0 วินาที</li>
+   <li><b>จำนวน merges:</b> 31,587 (ครบตามเป้า ไม่ถูกหยุดก่อน)</li>
+   <li><b>initial symbols:</b> 412 ตัว (หลังตัดตัวอักษรหายากที่ 10 จากเดิม 1,833)</li>
+   <li><b>ความถี่ merge สุดท้าย:</b> 27 (สูงกว่าเกณฑ์ขั้นต่ำ 2 มาก)</li>
+   <li><b>ข้อมูลที่ใช้:</b> 8,579,797 คำ / 159,414 คำไม่ซ้ำ</li>
+   <li><b>ไฟล์ที่ได้:</b> vocab.json, merges.txt, merge_table.csv, train_info.json</li>
+  </ul>
+  <p class="note">แปลว่า: เทรนสำเร็จและสมบูรณ์ ขนาด vocab ตรง 32,000 พอดี</p>
+ </div>
+ <div class="box">
+  <h4>ผล Test (Cell 31)</h4>
+  <div class="tw"><table class="n"><thead><tr><th>ชุด</th><th>Fertility</th><th>chars/token</th><th>[UNK]</th></tr></thead><tbody>
+  <tr><td>validation</td><td>1.104</td><td>4.637</td><td>210 (0.089%)</td></tr>
+  <tr><td><b>test</b></td><td><b>1.116</b></td><td><b>4.585</b></td><td><b>99 (0.037%)</b></td></tr>
+  </tbody></table></div>
+  <p class="note">แปลว่า: ใช้งานได้ดีกับข้อความที่ไม่เคยเห็นตอนเทรน ตัวเลข test คือตัวที่ใช้รายงาน</p>
+ </div>
+</div>
+<h3>แต่ละตัวชี้วัดคืออะไร</h3>
+<dl>
+ <dt>Fertility (tokens_per_word)</dt><dd>จำนวน token เฉลี่ยต่อ 1 คำ ที่ 1.116 แปลว่าคำส่วนใหญ่เป็น token เดียว มีบางคำแตกเป็นหลายชิ้น ยิ่งต่ำยิ่งดี (เครื่องหมายวรรคตอนนับเป็น 1 คำด้วย)</dd>
+ <dt>chars/token</dt><dd>จำนวนตัวอักษรเฉลี่ยต่อ 1 token ที่ 4.585 แปลว่า 1 token ครอบคลุมตัวอักษรเฉลี่ยกว่า 4 ตัว ยิ่งสูงยิ่งบีบอัดได้ดี</dd>
+ <dt>[UNK]</dt><dd>token ที่ตัดไม่ได้ คือชิ้นที่มีตัวอักษรหายากซึ่งถูกตัดออกจาก alphabet บน test มี 99 ตัว (0.037%) ต่ำกว่าเกณฑ์ที่ตั้งไว้ 0.1% มาก</dd>
+ <dt>Word / Token</dt><dd>Word = จำนวนคำที่ใช้เทรน (8,579,797) Token = จำนวนชนิด token ที่ตัดออกมาได้ทั้งหมด = ขนาด vocab (32,000)</dd>
+</dl>
+<h3>ข้อสังเกตจากผล</h3>
+<ul>
+ <li><span class="good">val กับ test ใกล้กันมาก</span> (1.104 กับ 1.116) แสดงว่าโมเดลไม่ได้จำชุด validation ตัวเลขเชื่อถือได้</li>
+ <li>Fertility บน test สูงกว่า val เล็กน้อย เป็นเรื่องปกติ เพราะ validation ถูกใช้เลือกค่าไปแล้วจึงเอนเอียงเข้าข้างค่าที่เลือกนิดหน่อย</li>
+ <li>[UNK] บน test ต่ำกว่า val เพราะแต่ละชุดมีตัวอักษรหายากไม่เท่ากัน ไม่ใช่ปัญหา</li>
+</ul>
+</section>
+
+
+<section id="handoff">
+<h2><span class="sec-num">11</span>ส่งต่อเพื่อนทำเว็บ และข้อควรระวัง</h2>
+<div class="two">
+ <div class="box">
+  <h4>ที่ต้องส่งให้เพื่อน</h4>
+  <ul>
+   <li>โฟลเดอร์ <code>bpe_output/vocab32000</code>: <code>vocab.json</code>, <code>merges.txt</code>, <code>train_info.json</code></li>
+   <li>โค้ดคลาส <code>BPETokenizer</code> (Cell 20)</li>
+   <li>ค่าคงที่ที่ tokenizer ใช้: <code>PRETOKENIZE</code> (Cell 8), <code>END</code> และ <code>UNK</code> (Cell 10)</li>
+   <li>ส่งเฉพาะโฟลเดอร์ vocab32000 ไม่ส่งรอบเก่า (vocab5000, vocab10000)</li>
+  </ul>
+ </div>
+ <div class="box">
+  <h4>ข้อจำกัดที่ควรบอกเพื่อนและใส่ในรายงาน</h4>
+  <ul>
+   <li><code>decode</code> ไม่ย้อนกลับเป็นข้อความเดิมเป๊ะ (<code>tokenizer's</code> → <code>tokenizer ' s</code>) เพราะ pre-tokenizer แยกเครื่องหมายวรรคตอน</li>
+   <li>Fertility นับต่อ "คำ" ตาม pre-tokenizer (วรรคตอนนับเป็นคำ) ถ้าเทียบกับ Unigram/WordPiece ต้องใช้นิยามเดียวกัน</li>
+   <li>Fertility ของ vocab ใหญ่ดูดีกว่าโดยธรรมชาติ เทียบข้ามโมเดลควรมีตารางที่ vocab เท่ากัน (เช่น 10k: Fertility 1.2675 บน validation)</li>
+   <li>เทรนจากข้อมูล 100,000 บรรทัด (ขั้นที่ 1 แสดงว่าข้อมูลมากกว่านี้ไม่ช่วย) และ 32,000 อยู่ขอบ grid ที่ทดลอง Fertility ยังลดลงต่อได้ถ้า vocab ใหญ่ขึ้น</li>
+  </ul>
+ </div>
+</div>
+</section>
+
+
+<section id="gloss">
+<h2><span class="sec-num">12</span>ศัพท์ที่ใช้ในเอกสาร</h2>
+<dl>
+ <dt>BPE (Byte-Pair Encoding)</dt><dd>วิธีตัดคำแบบ subword: เริ่มจากตัวอักษรเดี่ยว แล้วรวมคู่ที่อยู่ติดกันบ่อยที่สุดทีละคู่จนได้ vocab ตามขนาดที่ต้องการ</dd>
+ <dt>merge / merge table</dt><dd>กฎ "รวมสองชิ้นนี้เป็นชิ้นเดียว" เรียงตามลำดับที่เรียนรู้ ใช้ตอนตัดคำ</dd>
+ <dt>vocab</dt><dd>รายการ token ทั้งหมดที่ตัดออกมาได้ แต่ละตัวมีเลข id</dd>
+ <dt>&lt;/w&gt;</dt><dd>ตัวปิดคำ บอกว่าชิ้นนี้อยู่ท้ายคำ</dd>
+ <dt>[UNK]</dt><dd>token แทนชิ้นที่ไม่อยู่ใน vocab</dd>
+ <dt>Pre-tokenization</dt><dd>การแบ่งข้อความเป็นคำก่อนตัดเป็น subword</dd>
+ <dt>Train / Validation / Test</dt><dd>ชุดเทรนใช้เรียนรู้ merges, ชุด validation ใช้เลือกค่า, ชุด test ใช้วัดผลสุดท้ายครั้งเดียว</dd>
+</dl>
+</section>
+
+<footer>ตัวเลขทั้งหมดมาจาก output ที่รันใน Colab ของโครงงาน (ข้อมูล WikiText-103 ที่ทีมคลีนแล้ว)</footer>
+</div>
+</body>
+</html>

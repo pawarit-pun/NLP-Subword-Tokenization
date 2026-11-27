@@ -1,0 +1,10 @@
+{
+ "vocab_size": 32000,
+ "n_merges": 31587,
+ "initial_symbols": 412,
+ "min_frequency": 2,
+ "min_char_freq": 10,
+ "sample_lines": 100000,
+ "train_words": 8579797,
+ "train_word_types": 159414
+}
